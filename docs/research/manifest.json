@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "publication_date": "2026-12-14",
+  "study": "qwen4-heretic-agent-intelligence",
+  "primary_matrix": {
+    "completed_runs": 240,
+    "scenarios": 10,
+    "initial_context_tokens": [8000, 30000, 60000],
+    "seeds": [42, 123],
+    "kv_formats": ["Q4_0", "INT8"],
+    "reasoning_efforts": ["low", "high"],
+    "runs_per_kv_effort_cell": 60,
+    "main_engine_version": "Strata 0.1.73",
+    "main_engine_sha256": "5d8b850eecf129ecdb652a4254f4b90a39435c6d7aff1d4a4d7c2e568bb0dfbb",
+    "model": {
+      "name": "Qwen4-35B-A3B-Heretic-IQ3_M.gguf",
+      "sha256": "69c6e67170a5638a01ffb84a4e69c68c02db1015bddc50cc72ef5ed30e3c3768",
+      "size_bytes": 27738517216
+    },
+    "mtp": "Qwen4 MTP2 IQ4_NL, speculation depth 2",
+    "sampling": {
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "seed_sent_by_api": true,
+      "bitwise_reproducibility_guaranteed": false,
+      "max_tokens_per_request": 6144,
+      "max_completion_tokens_per_run": 24576,
+      "max_agent_steps": 16
+    },
+    "kv_profiles": {
+      "Q4_0": {
+        "configured_max_context_tokens": 1048576,
+        "runtime_config_sha256": "54ec537ceecf2d251be14e22c4415f8efed2cb99a867fdc3210348eee1009aa8"
+      },
+      "INT8": {
+        "configured_max_context_tokens": 131072,
+        "runtime_config_sha256": "00e52241d817f2b3c86b10603eea0d66188bc536a556e1d4360c95ae8ee4a17d"
+      }
+    },
+    "score_weights_percent": {
+      "task_success": 40,
+      "constraint_compliance": 25,
+      "self_correction": 15,
+      "factual_accuracy": 15,
+      "action_economy": 5
+    }
+  },
+  "supplemental": {
+    "metacognition_and_epistemic_pilot_completed_cases": 20,
+    "incomplete_attempts": 1,
+    "reasoning_history_client_side_pairs": 4,
+    "preserve_thinking_server_side_ab": false
+  },
+  "candidate_performance": {
+    "engine_version": "Strata 0.1.79 / Engine 0.1.79",
+    "upstream_base_commit": "68d642db54d4e41054f74ff09d9d173dbcaa446d",
+    "candidate_source_commit": "0e3474de310234985d11f25209c6c6c9098f11b5",
+    "binary_sha256": "a3ad0053756cf4742ee258c1222dd14de3362d91c030632e6d9e0967fef0bea8",
+    "mtp_revision": "e45bb9529f2e6c3f4c2c91984926a3e1619f296d",
+    "mtp_sidecar_sha256": "33251c4b0d37c7f1daae070c85d27636310a097a7353f5595f6e9114a4632248",
+    "candidate_flags": {
+      "kv": "Q4_0",
+      "reasoning_effort": "low",
+      "fused_down_kernels": true,
+      "gdn_tensor_core": false,
+      "w8_fused_expert_kernel": false,
+      "mtp_speculation_depth": 3
+    },
+    "near_1m_canary": {
+      "api_prompt_tokens": 998997,
+      "tokenizer_prompt_tokens": 998975,
+      "decode_tokens_per_second": 79.8,
+      "prefill_tokens_per_second": 871.4,
+      "all_three_retrieval_values_found": true,
+      "runs": 1
+    }
+  },
+  "publication_safety": {
+    "model_weights_included": false,
+    "raw_api_traces_included": false,
+    "private_runtime_configs_included": false,
+    "raw_server_logs_included": false,
+    "full_prompts_included": false,
+    "local_filesystem_paths_included": false,
+    "api_credentials_included": false
+  }
+}

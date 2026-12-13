@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qwen4 Agent Intelligence — results</title>
+<style>
+  :root { color-scheme: light; --ink:#17212b; --muted:#526272; --line:#d5dde5; --blue:#285f9e; --green:#23745c; --red:#ad5346; --paper:#f5f7fa; }
+  * { box-sizing:border-box; } body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.5 system-ui,sans-serif; }
+  main { max-width:1100px; margin:auto; padding:32px 20px 60px; } h1,h2 { line-height:1.2; } h1 { font-size:2rem; } h2 { margin-top:32px; font-size:1.35rem; }
+  p,small { color:var(--muted); } .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card,section { background:white; border:1px solid var(--line); border-radius:12px; padding:16px; } .big { font-size:1.8rem; font-weight:700; }
+  table { width:100%; border-collapse:collapse; background:white; font-variant-numeric:tabular-nums; } th,td { border-bottom:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top; }
+  th { background:#edf2f7; } .scroll { overflow:auto; border:1px solid var(--line); border-radius:10px; } .bar { height:12px; min-width:1px; border-radius:6px; background:var(--blue); }
+  .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; } .chart-card { background:white; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .chart-row { display:grid; grid-template-columns:92px 1fr 40px; align-items:center; gap:8px; margin:9px 0; font-size:13px; }
+  a { color:var(--blue); } .note { border-left:4px solid #d59a31; padding:10px 14px; background:#fff8e9; }
+  @media(max-width:700px){ main{padding:20px 12px;} th,td{padding:7px;font-size:13px;} }
+</style>
+<main>
+  <h1>When More Thinking Hurts</h1>
+  <p>240 controlled agent runs of Qwen4-35B-A3B Heretic IQ3_M on Strata, comparing Q4_0 vs INT8 KV and Low vs High request effort. This is a single-model, single-host study; see the <a href="../REPORT.md">full report</a> and <a href="../LIMITATIONS.md">limitations</a>.</p>
+  <div class="cards" id="summary"></div>
+  <h2>Context effect on raw score</h2>
+  <div class="chart-grid" id="score-chart"></div>
+  <h2>Raw scores by context</h2>
+  <div class="scroll"><table id="groups"><thead><tr><th>KV</th><th>Effort</th><th>Context</th><th>Runs</th><th>Mean score</th><th>Strict pass</th><th>Completed</th><th>Critical flags</th><th>Hallucination flags*</th><th>Reasoning tokens/run</th></tr></thead><tbody></tbody></table></div>
+  <h2>Paired comparisons</h2>
+  <div class="scroll"><table id="pairs"><thead><tr><th>Comparison</th><th>Context</th><th>Mean difference</th><th>95% clustered CI</th><th>Win/Loss/Tie</th><th>Correctness flips</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">* Hallucination flags are narrow deterministic heuristics, not human-verified error rates. Confidence intervals containing zero do not establish equivalence. The published 998,997-token canary was a short retrieval check, not an agent-quality run.</p>
+  <p><a href="../results/results.json">Sanitized JSON</a> · <a href="../results/results.csv">Per-run CSV</a> · <a href="../results/paired-comparisons.json">Paired comparisons</a> · <a href="../EXTERNAL-BASELINES.md">External baselines</a></p>
+</main>
+<script>
+fetch('../results/results.json').then(r=>{if(!r.ok)throw Error('results.json unavailable');return r.json()}).then(data=>{
+  const groups=data.groups||[], runs=data.runs||[];
+  const total=runs.length, conditions=new Map();
+  for(const g of groups){const k=`${g.kv.toUpperCase()} / ${g.effort.toUpperCase()}`;const c=conditions.get(k)||{score:0,n:0,passes:0};c.score+=g.mean_raw_score*g.n;c.n+=g.n;c.passes+=g.successful_completions||0;conditions.set(k,c)}
+  document.querySelector('#summary').innerHTML=`<div class="card"><div class="big">${total}</div><div>primary runs</div></div>`+
+    [...conditions].map(([k,v])=>`<div class="card"><b>${k}</b><div class="big">${(v.score/v.n).toFixed(2)}</div><div>mean raw score · ${v.passes}/${v.n} successful completions</div></div>`).join('');
+  const contexts=[...new Set(groups.map(g=>g.context_tokens))].sort((a,b)=>a-b);
+  const keys=[...new Set(groups.map(g=>`${g.kv.toUpperCase()} / ${g.effort.toUpperCase()}`))].sort();
+  document.querySelector('#score-chart').innerHTML=keys.map(k=>`<div class="chart-card"><b>${k}</b>`+contexts.map(t=>{const g=groups.find(x=>`${x.kv.toUpperCase()} / ${x.effort.toUpperCase()}`===k&&x.context_tokens===t);const score=g?Number(g.mean_raw_score):0;return `<div class="chart-row"><span>${(t/1000).toFixed(0)}K</span><div style="background:#e8edf2;border-radius:6px"><div class="bar" style="width:${Math.max(1,Math.min(100,score))}%"></div></div><b>${score.toFixed(1)}</b></div>`}).join('')+`</div>`).join('');
+  document.querySelector('#groups tbody').innerHTML=groups.map(g=>`<tr><td>${g.kv}</td><td>${g.effort}</td><td>${(g.context_tokens/1000).toFixed(0)}K</td><td>${g.n}</td><td>${Number(g.mean_raw_score).toFixed(2)}</td><td>${(100*g.strict_pass_rate).toFixed(1)}%</td><td>${g.successful_completions}</td><td>${g.critical_violations}</td><td>${g.automated_hallucination_flags}</td><td>${Math.round(g.reasoning_tokens/g.n)}</td></tr>`).join('');
+  document.querySelector('#pairs tbody').innerHTML=(data.paired_comparisons||[]).map(p=>`<tr><td>${p.comparison} · ${p.fixed_kv||p.fixed_effort||''}</td><td>${(p.context_tokens/1000).toFixed(0)}K</td><td>${Number(p.mean_score_difference).toFixed(2)}</td><td>${p.scenario_cluster_bootstrap_95_ci}</td><td>${p.wins}/${p.losses}/${p.ties}</td><td>${p.left_correct_right_incorrect}/${p.right_correct_left_incorrect}</td></tr>`).join('');
+}).catch(e=>{document.querySelector('#summary').textContent='Could not load sanitized results: '+e.message});
+</script>
+</html>

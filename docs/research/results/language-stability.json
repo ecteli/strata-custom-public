@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "analysis_only": true,
+  "primary_results_modified": false,
+  "result_count": 240,
+  "heuristic_note": "Unicode and repetition heuristics are review flags, not ground-truth labels.",
+  "groups": [
+    {
+      "kv": "int8",
+      "effort": "high",
+      "context_tokens": 30000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.0,
+      "anomaly_fragments_per_1000_output_tokens": 0.0,
+      "mean_reasoning_tokens": 1020.35
+    },
+    {
+      "kv": "int8",
+      "effort": "high",
+      "context_tokens": 60000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.0,
+      "anomaly_fragments_per_1000_output_tokens": 0.0,
+      "mean_reasoning_tokens": 614.1
+    },
+    {
+      "kv": "int8",
+      "effort": "high",
+      "context_tokens": 8000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.0,
+      "anomaly_fragments_per_1000_output_tokens": 0.0,
+      "mean_reasoning_tokens": 898
+    },
+    {
+      "kv": "int8",
+      "effort": "low",
+      "context_tokens": 30000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.25,
+      "anomaly_fragments_per_1000_output_tokens": 1.4377,
+      "mean_reasoning_tokens": 394.15
+    },
+    {
+      "kv": "int8",
+      "effort": "low",
+      "context_tokens": 60000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.15,
+      "anomaly_fragments_per_1000_output_tokens": 1.6351,
+      "mean_reasoning_tokens": 425.15
+    },
+    {
+      "kv": "int8",
+      "effort": "low",
+      "context_tokens": 8000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.25,
+      "anomaly_fragments_per_1000_output_tokens": 1.5026,
+      "mean_reasoning_tokens": 319.65
+    },
+    {
+      "kv": "q4_0",
+      "effort": "high",
+      "context_tokens": 30000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.0,
+      "anomaly_fragments_per_1000_output_tokens": 0.0,
+      "mean_reasoning_tokens": 668.7
+    },
+    {
+      "kv": "q4_0",
+      "effort": "high",
+      "context_tokens": 60000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.1,
+      "anomaly_fragments_per_1000_output_tokens": 0.5156,
+      "mean_reasoning_tokens": 775.7
+    },
+    {
+      "kv": "q4_0",
+      "effort": "high",
+      "context_tokens": 8000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.0,
+      "anomaly_fragments_per_1000_output_tokens": 0.0,
+      "mean_reasoning_tokens": 575.1
+    },
+    {
+      "kv": "q4_0",
+      "effort": "low",
+      "context_tokens": 30000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.1,
+      "anomaly_fragments_per_1000_output_tokens": 0.7916,
+      "mean_reasoning_tokens": 422.2
+    },
+    {
+      "kv": "q4_0",
+      "effort": "low",
+      "context_tokens": 60000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.15,
+      "anomaly_fragments_per_1000_output_tokens": 1.7878,
+      "mean_reasoning_tokens": 209.65
+    },
+    {
+      "kv": "q4_0",
+      "effort": "low",
+      "context_tokens": 8000,
+      "n": 20,
+      "answers_with_anomaly_rate": 0.1,
+      "anomaly_fragments_per_1000_output_tokens": 1.443,
+      "mean_reasoning_tokens": 298.15
+    }
+  ]
+}
