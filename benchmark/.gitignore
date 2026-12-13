@@ -1,0 +1,4 @@
+__pycache__/
+.local-results/
+fixtures/*/*.json
+fixtures/main-manifest.json

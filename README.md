@@ -25,6 +25,12 @@
 
 **Free, open source, and yours to run.** Use Strata on your desktop or with your favorite coding tools. No account needed.
 
+## Qwen4 Heretic SM75 research
+
+This fork also hosts an independent, user-run research record for Qwen4-35B-A3B Heretic IQ3_M on a 20 GiB Turing GPU. The tested Strata 0.1.79 candidate and its local patches are not the current upstream release or a production recommendation. The report includes raw primary scores, strict pass rates, evaluator sensitivity, selected runtime checks, and limitations.
+
+Start with the [research report](docs/research/REPORT.md). It links the [SM75 hardware/performance results](docs/research/SM75-QWEN4.md), [240-run agent study](docs/research/AGENT-INTELLIGENCE.md), [methodology](docs/research/METHODOLOGY.md), [limitations](docs/research/LIMITATIONS.md), [external baselines](docs/research/EXTERNAL-BASELINES.md), [reproduction guide](docs/research/REPRODUCE.md), [runner source](benchmark/README.md), [dashboard](docs/research/dashboard/index.html), and [path-free results](docs/research/results/).
+
 ## Models
 
 We recommend **ISTA-DASLab first**, then **Unsloth** and other providers, where a compatible model fits.
