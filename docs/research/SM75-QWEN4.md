@@ -61,7 +61,42 @@ One observation per cell on the same candidate binary and prompts, with fused do
 
 These results show no consistent end-to-end advantage for GDN TC or W8 at these lengths. The selected profile keeps both off. Focused SM75 parity tests passed for the opt-in kernels; the GDN microbenchmark regressed at 2K and improved at 8K/32K, while W8 had a 2.9% median improvement on one synthetic kernel case. Details and caveats are in the linked upstream PR discussions.
 
-DFlash2 was not benchmarked: no compatible DFlash2 drafter artifact/runtime was available locally, and no new weights were downloaded.
+At the time of this earlier MTP screening, DFlash2 had not been benchmarked. Subsequent results are documented below.
+
+## Follow-up: bounded DFlash2 optimization and production adoption (2026-12-14)
+
+The earlier MTP results above are historical. The same immutable 0.1.79 engine (SHA-256 `a3ad0053756cf4742ee258c1222dd14de3362d91c030632e6d9e0967fef0bea8`, source `0e3474de310234985d11f25209c6c6c9098f11b5`) was subsequently tested with DFlash2 and adopted by the operator after the bounded campaign. This is a local whole-stack result, not a claim about upstream defaults.
+
+**Selected profile:** native context 1,048,576, Q4_0 KV, 32,768 resident cells per QSA layer, prefill 8,192, Low reasoning, single serving slot, 8 GiB conversation cache / four slots. DFlash2 Q4_0 selector (SHA-256 `5998c27230a728413d0011a3f9522ea9f856b1ccd8d7f078c4a3335b62ff008b`), spec/cap 6, confidence .35, block-input tap, fallback none. Native MTP not loaded. SM75 fused downs and DN enabled, GDN Tensor Core and W8 disabled, suffix/prompt lookup disabled. BF16 Vision, 1024 visual tokens, elastic unload and video retained.
+
+### Cold speed and latency
+
+Same synthetic prompts, seed 42, temperature 0, Low, 512-token generation cap (answers reached cap). Baseline is a saved 0.1.73 observation. New 64K numbers are three-run means. The stack changes more than the drafter.
+
+| Input | Previous 0.1.73 PP/TG | DFlash2 0.1.79 PP/TG | Notes |
+| --- | ---: | ---: | --- |
+| 8K | 1048.5 / 106.1 | 1231.8 / 122.3 | Three repeats; initial 4K resident / 4K prefill, not final tuned profile |
+| 64K | 1245.0 / 93.0 | 1420.8 / 117.0 | Final 32K resident / 8192 prefill, three repeats |
+| 128K | 1186.5 / 89.4 | 1324.2 / 112.2 | Single run at 128K residency, not final tuned profile |
+
+At 64K E2E fell from 57.007 to 49.526 seconds (13.1% lower); PP increased 14.1%, TG 25.8%. No final tuned measurements at 8K/16K/128K are claimed.
+
+### Tuning observations
+
+- Spec 6 versus 8 at 4K residency/prefill, three cold repeats each: 8K TG 122.3 vs 123.8, E2E 10.717 vs 11.286 s; 64K TG 108.5 vs 108.6, E2E 51.102 vs 51.119 s. No convincing spec8 benefit. Spec4/5 and confidence .20/.50 were single-run screens; .35 and spec6 are the selected settings, not proven global optima. BF16 selector was not available locally.
+- KV resident means cells per QSA layer; 4096 is supported in this tested CUDA path despite the 20480 minimum in the old CLI help. At 64K input, observed host KV reads decreased from 574.1 MiB at 16K resident to 354.4 MiB at 32K and 338.4 MiB at 64K. 32K is a practical memory tradeoff. 128K residency at 128K input retained all experts with about 1.16 GiB free VRAM and still read 502.2 MiB from host.
+- With 32K resident, 4096 vs 8192 prefill (three repeats): PP 1363.3 vs 1420.8; TG 119.3 vs 117.0; E2E 51.337 vs 49.526 s. Auto selected 8192 once (49.535 s). The fixed 8192 setting saves about 3.5% E2E despite slightly lower decode.
+- An identical 64K warm request reused 63,991/63,995 prompt tokens; TTFT 44.47 → 0.11 s. A separate earlier-profile two-conversation restore recovered both independent markers and approximately 12.1K cached tokens each. SSD spill was not enabled.
+
+### Near-million-token canary
+
+One cold DFlash2 run processed 998,997 API prompt tokens with all 10,240 experts resident, 256 output-token cap, all three planted retrieval values found. PP 988.1 tok/s, TG 91.1 tok/s, TTFT 1012.6 s, E2E 1015.4 s, accepted/proposed 167/224, host KV reads 1056.6 MiB, KV block hits 83.84%, approximately 1.6 GiB free VRAM. The earlier MTP canary on the same input reported 871.4 PP / 79.8 TG. These are whole-profile canaries, not repeated long-context agent benchmarks.
+
+### Functionality and limitations
+
+Nine final-profile image/video cases passed, including distinct red/blue image identity, repeated video, both temporal frame orders, mixed OCR/video and text after Vision. Idle unload restored all 10,240 experts. Production smoke subsequently passed text, exact synthetic OCR and public HTTPS video. Local video input was also tested in an explicitly trusted configuration; local/private media access should remain disabled for untrusted clients.
+
+S01 coding/editing failed to achieve tool-confirmed validation with DFlash2, no draft and suffix/lookup. The harness uses a textual tool ledger; standalone native tool-history API checks passed separately. The limited retrieval and verifier probes cannot establish preservation of general agent quality. The operator adopted the speed champion with this limitation recorded. The 240-run intelligence matrix above is unchanged; this follow-up is separate. No weights, raw prompts, credentials, private configuration or server paths are published.
 
 ## How to reproduce the reported measurements
 
