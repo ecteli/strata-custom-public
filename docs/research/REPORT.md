@@ -20,6 +20,10 @@ A separate Strata 0.1.79 candidate on the same host passed text generation, Low 
 
 One 998,997-token API prompt recovered three synthetic retrieval values. It was a short, capped canary, not an agent-quality evaluation at one million tokens.
 
+## Follow-up runtime optimization (2026-12-14)
+
+The [SM75 hardware report](SM75-QWEN4.md#follow-up-bounded-dflash2-optimization-and-production-adoption-2026-12-14) now includes the final DFlash2 campaign on the same immutable 0.1.79 engine, production adoption, three-repeat 64K results (1420.8 PP / 117.0 TG tok/s), warm-cache TTFT and the 998,997-token retrieval canary. The 240-run intelligence study is unchanged. S01 did not achieve tool-confirmed validation in the later coding canary; no agent-quality equivalence is claimed.
+
 ## Provenance
 
 The source history is an MIT-licensed Strata fork. The tested Heretic GGUF was identified by SHA-256 `69c6e67170a5638a01ffb84a4e69c68c02db1015bddc50cc72ef5ed30e3c3768`; the GGUF itself is not included. Candidate and study build identities are listed in [manifest.json](manifest.json). This document is a research note, not an official Strata release statement.
