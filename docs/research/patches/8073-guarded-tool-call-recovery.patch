@@ -1,0 +1,107 @@
+diff --git a/terminal/serve/frontend.py b/terminal/serve/frontend.py
+--- a/terminal/serve/frontend.py
++++ b/terminal/serve/frontend.py
+@@ -1992,8 +1992,6 @@ def __init__(self, thinking: bool = True, tools: list[dict] | None = None, strea
+         self._rtail = ""             # #8057: the last 64 characters of reasoning text that went out
+         self.rwrapped = False        # ... the bare call in the reasoning came right after a real `<tool_call>` opener
+         self.closer_due = False      # ... so the `</tool_call>` left after it is its closer, not quoted text
+-        self.saw_written_end = False # #8057: the model wrote the end-of-thinking marker as reasoning text (the 6 prose shapes)
+-        self.after_closer = False    # #8057: the last skipped `</tool_call>` was followed directly by another call (a chain)
+         self.batch = False           # the call being finished is followed by another in the same wrapper
+         self._final = False          # #4701: the turn has ended: a call held for what might follow it is decided now
+         self._held = ""              # #5276/#5409: the end of a misspelt opener or a prefixed name still arriving (see _prefixed)
+@@ -2236,10 +2234,10 @@ def _in_indented_block(self) -> bool:
+         return (self._prev_blank or self._indented) and self.line.startswith(("    ", "\t"))
+ 
+     def _snap(self) -> tuple:
+-        return (self.fence, self.line, self.ticks, self._prev_blank, self._indented)
++        return (self.fence, self.line, self.ticks, self._prev_blank, self._indented, self._rtail)
+ 
+     def _restore(self, snap: tuple) -> None:
+-        self.fence, self.line, self.ticks, self._prev_blank, self._indented = snap
++        self.fence, self.line, self.ticks, self._prev_blank, self._indented, self._rtail = snap
+ 
+     def _reset_track(self) -> None:
+         self.fence, self.line, self.ticks = "", "", 0
+@@ -2757,40 +2755,25 @@ def _feed(self) -> list[Event]:
+                     if self.closer_due:                    # #8057: the closer of a bare call after a real opener
+                         if self.buf.startswith(CALL_END):
+                             after = self.buf[len(CALL_END):]
+-                            if self.saw_written_end:     # #8057: the marker the model wrote makes the held call an act
+-                                self.buf = after
+-                                self.closer_due = False
+-                                out += self._release(True)
+-                                self.after_closer = False
+-                                continue
+                             nxt = after.lstrip()
+-                            if nxt.startswith(CALL_START):       # the next call follows this closer: a chain of acts
+-                                self.buf = after
+-                                self.closer_due = False
+-                                out += self._release(True)
+-                                self.after_closer = True
+-                                continue
+-                            if nxt.startswith(THINK_END):       # the written end marker follows: the held call is an act
++                            # A quoted marker in prose must not authorize later examples.
++                            # Only accept a standalone marker immediately above this line.
++                            lines = self._rtail.rstrip().splitlines()
++                            marker = len(lines) >= 2 and lines[-2].strip() == "`" + THINK_END + "`"
++                            if marker or nxt.startswith((CALL_START, THINK_END)):
++                                # Keep the entire chain pending until the normal stop/quote
++                                # checks below. Never dispatch just because a closer arrived.
++                                self.pending[-1][0] += CALL_END
+                                 self.buf = after
+                                 self.closer_due = False
+-                                out += self._release(True)
+-                                self.after_closer = False
+                                 continue
+-                            if not nxt or CALL_START.startswith(nxt) or THINK_END.startswith(nxt):
+-                                if self._final and self.after_closer:   # the chain's last call, and the turn has ended
+-                                    self.buf = after
+-                                    self.closer_due = False
+-                                    out += self._release(True)
+-                                    self.after_closer = False
+-                                    continue
+-                                return out                  # a split next call / end marker: wait (the closer stays)
++                            if CALL_START.startswith(nxt) or THINK_END.startswith(nxt):
++                                return out
+                             self.closer_due = False
+-                            self.after_closer = False
+                         elif CALL_END.startswith(self.buf):
+                             return out                      # a split closer: wait
+                         else:
+                             self.closer_due = False
+-                            self.after_closer = False
+                     bare = self._bare_in_reasoning() if self.recover and self.schemas else None
+                     if self.buf.startswith(CALL_START):
+                         self.state = "rcall"
+@@ -2843,7 +2826,6 @@ def _feed(self) -> list[Event]:
+                         self.buf = self.buf[i:]
+                     return out
+                 if quoted:                           # #537: a quoted `</think>` is reasoning text
+-                    self.saw_written_end = True      # #8057: the model wrote the marker; the calls around it are acts
+                     out.append(Event("reasoning", self._track(self.buf[:i + len(THINK_END)])))
+                     self.buf = self.buf[i + len(THINK_END):]
+                     continue
+diff --git a/terminal/serve/test_reasoning_rescue.py b/terminal/serve/test_reasoning_rescue.py
+--- a/terminal/serve/test_reasoning_rescue.py
++++ b/terminal/serve/test_reasoning_rescue.py
+@@ -104,6 +104,19 @@ def test_a_call_after_the_written_end_marker_is_recovered(self):
+         self.check("Done. " + THINK + "\n" + CALL, 1)        # a newline already opened one
+         self.check("Done. `" + THINK + "`" + CALL, 0)        # a quoted marker is not the end
+ 
++    def test_recovery_keeps_examples_and_interrupted_chains_as_text(self):
++        marker = "`</think>`"
++        for width in WIDTHS:
++            for stream in (True, False):
++                for prefix in ("Example: " + marker + " ", marker + "\nFixing: ", "Plan."):
++                    for suffix, finish in ((" is illustrative.", "stop"), ("", "length"), ("", "cancel"), ("", "error")):
++                        events = parse(prefix + CALL + suffix, width, finish=finish, stream_tools=stream, recover=True)
++                        self.assertEqual(calls(events), [])
++                    self.assertEqual(calls(parse(prefix + CALL + CALL, width, finish="length",
++                                                 stream_tools=stream, recover=True)), [])
++                self.assertEqual(calls(parse("Example: " + marker + CALL, width, finish="stop",
++                                             stream_tools=stream, recover=True)), [])
++
+     def test_recovered_call_keeps_the_text_before_it(self):
+         evs = parse("Let me think.\n\n" + CALL, 3)
+         self.assertEqual(reasoning(evs), "Let me think.\n\n")
