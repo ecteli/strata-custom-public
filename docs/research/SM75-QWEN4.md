@@ -59,7 +59,7 @@ One observation per cell on the same candidate binary and prompts, with fused do
 | Off | On | 1191.3 / 118.1 | 1379.8 / 100.6 |
 | On | On | 1235.9 / 122.0 | 1406.3 / 104.0 |
 
-These results show no consistent end-to-end advantage for GDN TC or W8 at these lengths. The selected profile keeps both off. Focused SM75 parity tests passed for the opt-in kernels; the GDN microbenchmark regressed at 2K and improved at 8K/32K, while W8 had a 2.9% median improvement on one synthetic kernel case. Details and caveats are in the linked upstream PR discussions.
+These results show no consistent end-to-end advantage for GDN TC or W8 at these lengths. The selected profile keeps both off. Focused SM75 parity tests passed for the opt-in kernels; the original standalone GDN microbenchmark used Flash-Next geometry and a different comparator, so its 2K result is not evidence for a Qwen4 dispatch cutoff (see the corrected follow-up below), while W8 had a 2.9% median improvement on one synthetic kernel case. Details and caveats are in the linked upstream PR discussions.
 
 At the time of this earlier MTP screening, DFlash2 had not been benchmarked. Subsequent results are documented below.
 
@@ -97,6 +97,29 @@ One cold DFlash2 run processed 998,997 API prompt tokens with all 10,240 experts
 Nine final-profile image/video cases passed, including distinct red/blue image identity, repeated video, both temporal frame orders, mixed OCR/video and text after Vision. Idle unload restored all 10,240 experts. Production smoke subsequently passed text, exact synthetic OCR and public HTTPS video. Local video input was also tested in an explicitly trusted configuration; local/private media access should remain disabled for untrusted clients.
 
 S01 coding/editing failed to achieve tool-confirmed validation with DFlash2, no draft and suffix/lookup. The harness uses a textual tool ledger; standalone native tool-history API checks passed separately. The limited retrieval and verifier probes cannot establish preservation of general agent quality. The operator adopted the speed champion with this limitation recorded. The 240-run intelligence matrix above is unchanged; this follow-up is separate. No weights, raw prompts, credentials, private configuration or server paths are published.
+
+## Follow-up: corrected GDN harness comparison (2026-12-15)
+
+Following Matt Trent's [request in #9282](https://github.com/Niko1221/Strata/pull/9282#issuecomment-7713736267), we reran the production-linked harness on CMP 50HX SM75 (56 SMs), CUDA 13.0.88, driver 610.43.03, Release, q4_lite / AVX floor. PR #9282 head `b6597874c` plus #9294 head `89613f841`; S=128, HK=16, HV=32, C=8192. No inference was running. The test-only reporting change outputs the recurrence median in addition to the upstream stage means. Two warm-ups, nine timed repetitions per path.
+
+```bash
+for T in 512 1024 2048 4096 8192 32768; do
+  gdn_harness --T "$T" --chunk 32768 --paths tc,pipe --bench --no-ref --warmup 2 --reps 9
+done
+```
+
+| T | TC median ms | Pipe median ms | TC mean ms | Pipe mean ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 512 | 4.356 | 3.549 | 4.357 | 3.551 |
+| 1024 | 0.674 | 1.352 | 1.430 | 1.362 |
+| 2048 | 17.369 | 13.372 | 17.365 | 12.557 |
+| 4096 | 2.676 | 5.311 | 2.521 | 4.836 |
+| 8192 | 5.348 | 10.616 | 5.371 | 10.757 |
+| 32768 | 17.663 | 32.475 | 17.704 | 32.483 |
+
+The earlier 48-head standalone test is withdrawn as evidence for q4_lite dispatch. Both paths and their shared convolution stage show anomalous timings at 2K; CPU pinning did not resolve this. The pinned TC total median/min was 29.574/1.597 ms. One-Hz telemetry cannot resolve the cause. Treat 512/2K as unresolved timing outliers, not a basis for a dispatch cutoff. At 4K–32K the measured recurrence speedup is 1.84–1.98x; this is one synthetic layer and not a model throughput claim. The requested no-ref run did not check an FP64 oracle. The production profile still disables GDN TC and W8.
+
+Full reproduction details, corrected conclusion and the discussion: [our published response to Matt Trent](https://github.com/Niko1221/Strata/pull/9282#issuecomment-7739721264).
 
 ## How to reproduce the reported measurements
 
