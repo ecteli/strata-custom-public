@@ -27,3 +27,7 @@ The [SM75 hardware report](SM75-QWEN4.md#follow-up-bounded-dflash2-optimization-
 ## Provenance
 
 The source history is an MIT-licensed Strata fork. The tested Heretic GGUF was identified by SHA-256 `69c6e67170a5638a01ffb84a4e69c68c02db1015bddc50cc72ef5ed30e3c3768`; the GGUF itself is not included. Candidate and study build identities are listed in [manifest.json](manifest.json). This document is a research note, not an official Strata release statement.
+
+## Follow-up: guarded Qwen4 tool-call recovery (2026-12-15)
+
+[Reproduction, validation and limitations](patches/8073-guarded-tool-call-recovery.md) and [minimal two-file patch](patches/8073-guarded-tool-call-recovery.patch) for upstream [#8073](https://github.com/Niko1221/Strata/pull/8073). The additional local guard prevents the tested quoted-marker false positives while preserving the tested real single/pair calls. All five diff contexts match upstream head 83b3b2056 uniquely; this is a source-context check, not a fresh upstream test run. The local merged tree passed 408 selected tests and streaming/non-streaming tool round trips. Long-agent reliability and the ambiguous inline/no-marker case remain unresolved.
